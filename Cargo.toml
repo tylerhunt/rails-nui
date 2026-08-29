@@ -1,0 +1,22 @@
+[package]
+name = "rails-new-tui"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "A terminal UI for building and running `rails new` commands"
+license = "MIT"
+
+[[bin]]
+name = "rails-new-tui"
+path = "src/main.rs"
+
+# Optimised for a small, dependency-free binary.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "layout-cache", "underline-color"] }
