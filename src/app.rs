@@ -51,6 +51,8 @@ pub enum Overlay {
     Help,
     /// Confirmation before writing to an existing rc file.
     RcConfirm { index: usize, existing: Option<String>, path: String },
+    /// Confirmation before throwing away unsaved selections.
+    QuitConfirm { index: usize },
 }
 
 pub struct App {
@@ -68,6 +70,10 @@ pub struct App {
     /// One-line message shown in the status bar.
     pub status: Option<String>,
     pub verification: Verification,
+    /// True once the user has changed something that isn't captured elsewhere.
+    /// Cleared when the command is copied or saved, since it then survives
+    /// quitting.
+    pub dirty: bool,
     /// Set when the event loop should exit, carrying what to do on the way out.
     pub exit: Option<Exit>,
 }
@@ -111,6 +117,7 @@ impl App {
             finish_index: 0,
             status: None,
             verification: Verification::Pending,
+            dirty: false,
             exit: None,
         }
     }
@@ -133,7 +140,20 @@ impl App {
 
     pub fn set_current(&mut self, value: Value) {
         let (g, i) = (self.group, self.current_index());
+        if self.values[g][i] != value {
+            self.dirty = true;
+        }
         self.values[g][i] = value;
+    }
+
+    /// True when quitting now would throw away work done in this session.
+    pub fn has_unsaved_work(&self) -> bool {
+        self.dirty && (self.selected_count() > 0 || self.app_path().is_some())
+    }
+
+    /// Record that the command has been captured outside the TUI.
+    pub fn mark_saved(&mut self) {
+        self.dirty = false;
     }
 
     /// The application path, or `None` if it hasn't been filled in yet.
@@ -215,6 +235,7 @@ impl App {
         let path = self.values[0][0].clone();
         self.values = Self::new(None).values;
         self.values[0][0] = path;
+        self.dirty = true;
         self.status = Some("Cleared all options".into());
     }
 
@@ -351,6 +372,37 @@ mod tests {
         assert_eq!(app.selected_count(), 0);
         set(&mut app, "--api", Value::Bool(true));
         assert_eq!(app.selected_count(), 1);
+    }
+
+    #[test]
+    fn a_pristine_session_has_nothing_to_lose() {
+        // Launched as `rails-new-tui blog` and left alone: quitting is free.
+        let app = App::new(Some("blog".into()));
+        assert!(!app.has_unsaved_work());
+    }
+
+    #[test]
+    fn editing_creates_work_worth_confirming() {
+        let mut app = App::new(Some("blog".into()));
+        app.set_current(Value::Str(Some("blog".into())));
+        assert!(!app.has_unsaved_work(), "setting a value to what it already was isn't an edit");
+        app.group = find("--api").0;
+        app.cursor[app.group] = find("--api").1;
+        app.set_current(Value::Bool(true));
+        assert!(app.has_unsaved_work());
+    }
+
+    #[test]
+    fn capturing_the_command_clears_the_warning() {
+        let mut app = App::new(Some("blog".into()));
+        app.group = find("--api").0;
+        app.cursor[app.group] = find("--api").1;
+        app.set_current(Value::Bool(true));
+        assert!(app.has_unsaved_work());
+        app.mark_saved();
+        assert!(!app.has_unsaved_work(), "copied or saved commands survive quitting");
+        app.set_current(Value::Bool(false));
+        assert!(app.has_unsaved_work(), "editing again puts it back at risk");
     }
 
     #[test]

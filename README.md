@@ -66,9 +66,11 @@ rails-new-tui blog       # pre-fill the app path
 | `v` | Show the `rails new --help` catalog check |
 | `R` | Reset every option (keeps the app path) |
 | `?` | Key reference |
-| `q` / `ctrl-c` | Quit |
+| `esc` | Close a dialog. Never quits from the main screen |
+| `q` / `ctrl-c` | Quit, after confirming if anything is set |
 
-Once you press `g` you get the assembled command and five choices:
+Nothing is applied until you press `g`. That opens the assembled command and
+five choices:
 
 - **Run it now** — leaves the TUI and runs `rails new`, streaming its output.
 - **Copy to clipboard** — via `wl-copy`, `xclip`, `xsel`, or `pbcopy`, falling
@@ -78,6 +80,11 @@ Once you press `g` you get the assembled command and five choices:
   or `~/.railsrc`, showing you the current contents first and offering
   overwrite, append, or cancel.
 - **Back to options.**
+
+Quitting with options set asks first, and offers to take you to that menu
+rather than losing them. Once the command has been copied or saved, quitting
+stops asking — it's captured elsewhere by then. `ctrl-c` at the prompt always
+gets you out.
 
 ## The catalog check
 

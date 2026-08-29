@@ -16,7 +16,7 @@ use ratatui::DefaultTerminal;
 
 use app::{App, Exit, Overlay, Pane, Screen, Value};
 use catalog::{Kind, GROUPS};
-use ui::{FINISH_ITEMS, RC_ITEMS};
+use ui::{FINISH_ITEMS, QUIT_ITEMS, RC_ITEMS};
 use verify::Verification;
 
 const USAGE: &str = "\
@@ -106,7 +106,12 @@ fn run(
 
 fn handle_key(app: &mut App, key: KeyEvent) {
     if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c')) {
-        app.exit = Some(Exit::Quiet);
+        // Confirm once, but let a second ctrl-c out unconditionally.
+        if matches!(app.overlay, Overlay::QuitConfirm { .. }) {
+            app.exit = Some(Exit::Quiet);
+        } else {
+            request_quit(app);
+        }
         return;
     }
 
@@ -126,7 +131,11 @@ fn handle_key(app: &mut App, key: KeyEvent) {
 
 fn handle_main_key(app: &mut App, key: KeyEvent) {
     match key.code {
-        KeyCode::Char('q') | KeyCode::Esc => app.exit = Some(Exit::Quiet),
+        KeyCode::Char('q') => request_quit(app),
+        KeyCode::Esc => {
+            app.status =
+                Some("Press g to run, copy, or save the command · q to quit".into());
+        }
         KeyCode::Char('?') => app.overlay = Overlay::Help,
         KeyCode::Char('v') => app.overlay = Overlay::Report,
         KeyCode::Char('g') => {
@@ -203,7 +212,7 @@ fn set_cursor(app: &mut App, index: usize) {
 fn handle_finish_key(app: &mut App, key: KeyEvent, had_status: bool) {
     match key.code {
         KeyCode::Esc | KeyCode::Left => app.screen = Screen::Main,
-        KeyCode::Char('q') => app.exit = Some(Exit::Quiet),
+        KeyCode::Char('q') => request_quit(app),
         KeyCode::Up | KeyCode::Char('k') => {
             app.finish_index =
                 (app.finish_index + FINISH_ITEMS.len() - 1) % FINISH_ITEMS.len();
@@ -235,6 +244,15 @@ fn handle_finish_key(app: &mut App, key: KeyEvent, had_status: bool) {
     }
 }
 
+/// Quit, but confirm first if there's anything to lose.
+fn request_quit(app: &mut App) {
+    if app.has_unsaved_work() {
+        app.overlay = Overlay::QuitConfirm { index: 0 };
+    } else {
+        app.exit = Some(Exit::Quiet);
+    }
+}
+
 fn activate_finish(app: &mut App) {
     let needs_path = matches!(app.finish_index, 0..=2);
     if needs_path && app.app_path().is_none() {
@@ -245,7 +263,10 @@ fn activate_finish(app: &mut App) {
     match app.finish_index {
         0 => app.exit = Some(Exit::Run),
         1 => match actions::copy_to_clipboard(&app.command_line()) {
-            Ok(msg) => app.status = Some(msg),
+            Ok(msg) => {
+                app.mark_saved();
+                app.status = Some(msg);
+            }
             Err(e) => app.status = Some(format!("Copy failed: {e}")),
         },
         2 => app.exit = Some(Exit::Print),
@@ -348,6 +369,29 @@ fn handle_overlay_key(app: &mut App, key: KeyEvent) {
                 _ => true,
             }
         }
+        Overlay::QuitConfirm { index } => match key.code {
+            KeyCode::Esc => false,
+            KeyCode::Left | KeyCode::Char('h') => {
+                *index = (*index + QUIT_ITEMS.len() - 1) % QUIT_ITEMS.len();
+                true
+            }
+            KeyCode::Right | KeyCode::Char('l') | KeyCode::Tab => {
+                *index = (*index + 1) % QUIT_ITEMS.len();
+                true
+            }
+            KeyCode::Enter => {
+                match *index {
+                    0 => {
+                        app.screen = Screen::Finish;
+                        app.finish_index = 0;
+                    }
+                    1 => app.exit = Some(Exit::Quiet),
+                    _ => {}
+                }
+                false
+            }
+            _ => true,
+        },
         Overlay::RcConfirm { index, path, .. } => match key.code {
             KeyCode::Esc => false,
             KeyCode::Left | KeyCode::Char('h') => {
@@ -365,6 +409,7 @@ fn handle_overlay_key(app: &mut App, key: KeyEvent) {
                     let flags = app.flags();
                     app.status = Some(match actions::write_railsrc(&path, &flags, append) {
                         Ok(()) => {
+                            app.mark_saved();
                             let verb = if append { "Appended" } else { "Wrote" };
                             format!("{verb} {} flag(s) to {}", flags.len(), path.display())
                         }

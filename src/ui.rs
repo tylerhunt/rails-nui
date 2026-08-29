@@ -36,6 +36,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Overlay::RcConfirm { index, existing, path } => {
             draw_rc_confirm(frame, *index, existing.as_deref(), path)
         }
+        Overlay::QuitConfirm { index } => draw_quit_confirm(frame, app, *index),
     }
 }
 
@@ -231,7 +232,7 @@ fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
             ("space", "toggle"),
             ("enter", "edit"),
             ("p", "app path"),
-            ("g", "command"),
+            ("g", "run / copy / save"),
             ("?", "help"),
             ("q", "quit"),
         ]),
@@ -447,7 +448,8 @@ fn draw_help(frame: &mut Frame) {
         ("v", "Show the `rails new --help` catalog check"),
         ("R", "Reset every option (keeps the app path)"),
         ("?", "This help"),
-        ("q / ctrl-c", "Quit"),
+        ("esc", "Close a dialog; never quits from the main screen"),
+        ("q / ctrl-c", "Quit, after confirming if anything is set"),
     ];
 
     let mut lines: Vec<Line> = BINDINGS
@@ -503,17 +505,7 @@ fn draw_rc_confirm(frame: &mut Frame, index: usize, existing: Option<&str>, path
     }
     lines.push(Line::from(""));
 
-    let mut spans = Vec::new();
-    for (i, item) in RC_ITEMS.iter().enumerate() {
-        let style = if i == index {
-            Style::new().fg(ACCENT).add_modifier(Modifier::REVERSED | Modifier::BOLD)
-        } else {
-            Style::new()
-        };
-        spans.push(Span::styled(format!(" {item} "), style));
-        spans.push(Span::raw("  "));
-    }
-    lines.push(Line::from(spans));
+    lines.push(choice_row(RC_ITEMS, index));
     lines.push(Line::from(""));
     lines.push(keys(&[("← →", "choose"), ("enter", "confirm"), ("esc", "cancel")]));
 
@@ -527,7 +519,54 @@ fn draw_rc_confirm(frame: &mut Frame, index: usize, existing: Option<&str>, path
     );
 }
 
+/// The quit-confirmation menu, in order.
+pub const QUIT_ITEMS: &[&str] = &["Go to run / copy / save", "Discard and quit", "Cancel"];
+
+fn draw_quit_confirm(frame: &mut Frame, app: &App, index: usize) {
+    let count = app.selected_count();
+    let what = match (count, app.app_path()) {
+        (0, Some(path)) => format!("The app path \"{path}\" would be discarded."),
+        (1, _) => "1 option is set. Quitting now discards it.".to_string(),
+        (n, _) => format!("{n} options are set. Quitting now discards them."),
+    };
+
+    let lines = vec![
+        Line::from(Span::styled(what, Style::new().fg(Color::Yellow))),
+        Line::from(""),
+        Line::from(Span::styled(
+            "Nothing has been run, copied, or saved yet — press g at any time to do that.",
+            Style::new().dim(),
+        )),
+        Line::from(""),
+        choice_row(QUIT_ITEMS, index),
+        Line::from(""),
+        keys(&[("← →", "choose"), ("enter", "confirm"), ("esc", "keep editing")]),
+    ];
+
+    let area = centered(frame.area(), 72, lines.len() as u16 + 2);
+    frame.render_widget(Clear, area);
+    frame.render_widget(
+        Paragraph::new(Text::from(lines)).wrap(Wrap { trim: false }).block(overlay_block("Quit?")),
+        area,
+    );
+}
+
 // ------------------------------------------------------------------- helpers
+
+/// A horizontal row of choices with the selected one highlighted.
+fn choice_row(items: &[&str], index: usize) -> Line<'static> {
+    let mut spans = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        let style = if i == index {
+            Style::new().fg(ACCENT).add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            Style::new()
+        };
+        spans.push(Span::styled(format!(" {item} "), style));
+        spans.push(Span::raw("  "));
+    }
+    Line::from(spans)
+}
 
 fn pane_block(title: &str, focused: bool) -> Block<'_> {
     let border = if focused { Style::new().fg(ACCENT) } else { Style::new().dim() };
