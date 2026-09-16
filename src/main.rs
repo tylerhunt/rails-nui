@@ -20,10 +20,10 @@ use ui::{FINISH_ITEMS, QUIT_ITEMS, RC_ITEMS};
 use verify::Verification;
 
 const USAGE: &str = "\
-rails-new-tui — a terminal UI for building `rails new` commands
+rails-nui — a terminal UI for building `rails new` commands
 
 Usage:
-  rails-new-tui [APP_PATH]
+  rails-nui [APP_PATH]
 
 Arguments:
   APP_PATH      Pre-fill the application path.
@@ -42,11 +42,11 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "-V" | "--version" => {
-                println!("rails-new-tui {}", env!("CARGO_PKG_VERSION"));
+                println!("rails-nui {}", env!("CARGO_PKG_VERSION"));
                 return ExitCode::SUCCESS;
             }
             other if other.starts_with('-') => {
-                eprintln!("rails-new-tui: unknown option {other}\n\n{USAGE}");
+                eprintln!("rails-nui: unknown option {other}\n\n{USAGE}");
                 return ExitCode::from(2);
             }
             other => app_path = Some(other.to_string()),
@@ -62,7 +62,7 @@ fn main() -> ExitCode {
 
     match result {
         Err(e) => {
-            eprintln!("rails-new-tui: {e}");
+            eprintln!("rails-nui: {e}");
             ExitCode::FAILURE
         }
         Ok(()) => match app.exit {

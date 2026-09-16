@@ -1,5 +1,5 @@
 [package]
-name = "rails-new-tui"
+name = "rails-nui"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.88"
@@ -7,7 +7,7 @@ description = "A terminal UI for building and running `rails new` commands"
 license = "MIT"
 
 [[bin]]
-name = "rails-new-tui"
+name = "rails-nui"
 path = "src/main.rs"
 
 # Optimised for a small, dependency-free binary.

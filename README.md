@@ -1,4 +1,4 @@
-# rails-new-tui
+# rails-nui
 
 A terminal UI for building `rails new` commands. Browse every option Rails
 accepts, grouped and explained, then run the command, copy it, print it, or
@@ -35,7 +35,7 @@ Then:
 
 ```sh
 cargo build --release
-./target/release/rails-new-tui
+./target/release/rails-nui
 ```
 
 For a fully static, dependency-free binary (~745 KB):
@@ -50,8 +50,8 @@ Copy the result anywhere on your `PATH`.
 ## Usage
 
 ```sh
-rails-new-tui            # start with an empty app path
-rails-new-tui blog       # pre-fill the app path
+rails-nui            # start with an empty app path
+rails-nui blog       # pre-fill the app path
 ```
 
 | Key | Action |

@@ -103,7 +103,7 @@ pub fn run_command(argv: &[String]) -> i32 {
     match Command::new(program).args(args).status() {
         Ok(status) => status.code().unwrap_or(1),
         Err(e) => {
-            eprintln!("rails-new-tui: failed to run {program}: {e}");
+            eprintln!("rails-nui: failed to run {program}: {e}");
             127
         }
     }

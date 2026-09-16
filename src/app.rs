@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn a_pristine_session_has_nothing_to_lose() {
-        // Launched as `rails-new-tui blog` and left alone: quitting is free.
+        // Launched as `rails-nui blog` and left alone: quitting is free.
         let app = App::new(Some("blog".into()));
         assert!(!app.has_unsaved_work());
     }

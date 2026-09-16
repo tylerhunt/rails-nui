@@ -23,7 +23,7 @@ Named bundles of options, applied in one keystroke.
 
 Built-in candidates: **API only** (`--api --skip-*`), **minimal**, **full-stack
 Tailwind** (`--css=tailwind`), **Postgres + esbuild**, **no frontend**. Plus
-user-defined presets saved to `$XDG_CONFIG_HOME/rails-new-tui/presets.toml` —
+user-defined presets saved to `$XDG_CONFIG_HOME/rails-nui/presets.toml` —
 "save current selection as…" and a picker to load one.
 
 Two design questions to settle first:
