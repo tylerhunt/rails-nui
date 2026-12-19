@@ -43,7 +43,8 @@ jobs:
       - name: Package
         run: |
           tar -czf "rails-nui-$GITHUB_REF_NAME-${{ matrix.target }}.tar.gz" \
-            -C target/${{ matrix.target }}/release rails-nui
+            -C target/${{ matrix.target }}/release rails-nui \
+            -C "$GITHUB_WORKSPACE" LICENSE
 
       - uses: actions/upload-artifact@v7
         with:

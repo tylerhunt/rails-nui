@@ -29,7 +29,7 @@ Download the archive for your platform from the
 then extract it somewhere on your `PATH`:
 
 ```sh
-tar -xzf rails-nui-*.tar.gz -C ~/.local/bin
+tar -xzf rails-nui-*.tar.gz -C ~/.local/bin rails-nui
 ```
 
 The macOS binaries aren't notarized. If you downloaded one in a browser, clear
