@@ -50,8 +50,8 @@ Copy the result anywhere on your `PATH`.
 ## Usage
 
 ```sh
-rails-nui            # start with an empty app path
-rails-nui blog       # pre-fill the app path
+rails-nui       # start with an empty app path
+rails-nui blog  # pre-fill the app path
 ```
 
 | Key | Action |
