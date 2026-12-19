@@ -22,10 +22,27 @@ save the flags to your `.railsrc`.
 in named groups with readable descriptions, shows what you've picked, and hands
 you the finished command.
 
+## Install
+
+Download the archive for your platform from the
+[latest release](https://github.com/tylerhunt/rails-nui/releases/latest),
+then extract it somewhere on your `PATH`:
+
+```sh
+tar -xzf rails-nui-*.tar.gz -C ~/.local/bin
+```
+
+The macOS binaries aren't notarized. If you downloaded one in a browser, clear
+the quarantine flag before running it:
+
+```sh
+xattr -d com.apple.quarantine ~/.local/bin/rails-nui
+```
+
 ## Build
 
-Requires a Rust toolchain (1.88+). The pinned version lives in
-`.tool-versions`, so with [asdf](https://asdf-vm.com):
+Building from source requires a Rust toolchain (1.88+). The pinned version
+lives in `.tool-versions`, so with [asdf](https://asdf-vm.com):
 
 ```sh
 asdf plugin add rust && asdf install
